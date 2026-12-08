@@ -14,7 +14,7 @@ Open `index.html` in a browser. The Crew/Admin switch in the top-right lets you 
 - Acknowledge crew notices
 
 ### Admin preview
-- + Add an event name, venue,date, time 
+- + Add an event name, venue, date, time 
 - See whether the sample crew member has accepted or clocked in
 - Mark a completed shift payment as sent
 - Add a notice and see acknowledgment status
