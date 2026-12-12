@@ -110,7 +110,7 @@ async function openInvoice(id){
  const {data:items,error:itemError}=await db.from('invoice_items').select('*').eq('invoice_id',id).order('created_at');if(itemError){toast(errorText(itemError));return}
  const money=n=>'RM '+Number(n||0).toFixed(2);
  const rows=items.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.crew_name||'')}</td><td></td><td>${esc(x.time_in||'')}</td><td>${esc(x.time_out||'')}</td><td>${Number(x.total_hours||0).toFixed(2)}</td><td>${money(x.hourly_rate)}</td><td>${money(x.amount)}</td></tr>`).join('');
- $('invoicePreview').innerHTML=`<div class="invoice-actions no-print"><button class="btn" onclick="window.print()">Export PDF / Print</button><button class="btn secondary" onclick="exportInvoiceExcel('${id}')">Export Excel</button></div>
+ $('invoicePreview').innerHTML=`<div class="invoice-actions no-print"><button class="btn" onclick="exportInvoicePdf()">Download PDF</button><button class="btn secondary" onclick="exportInvoiceExcel('${id}')">Export Excel</button></div>
  <article class="invoice-sheet" id="printInvoice"><div class="invoice-top"><div class="invoice-brand">🌿 Breakthyme Enterprise<small>Sphere Damansara, Jalan PJU 10/9, Damansara Prima,<br>47830, Petaling Jaya, Selangor<br>breakthyme.ent@gmail.com</small></div><div class="invoice-title"><h1>INVOICE</h1><b>Invoice No.:</b> ${esc(iv.invoice_number)}<br><b>Invoice Date:</b> ${new Date((iv.invoice_date||iv.created_at||Date.now())+'T00:00:00').toLocaleDateString()}</div></div>
  <div class="invoice-two"><div><div class="invoice-box-title">BILL TO</div><div class="invoice-box-body"><b>${esc(iv.bill_to)}</b></div></div><div><div class="invoice-box-title">EVENT SUMMARY</div><div class="invoice-box-body"><b>EVENT:</b> ${esc(iv.event_title)}<br><b>OUTLET:</b> ${esc(iv.event_location)}<br><b>EVENT DATE:</b> ${dateFmt(iv.event_date)}</div></div></div>
  <table class="invoice-table"><thead><tr><th>NO.</th><th>NAME</th><th>NRIC / PASSPORT NO.</th><th>TIME IN</th><th>TIME OUT</th><th>TOTAL HOURS</th><th>HOURLY RATE (RM)</th><th>AMOUNT (RM)</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="7" style="text-align:right;font-weight:800">TOTAL AMOUNT</td><td style="font-weight:800">${Number(iv.total_amount||0).toFixed(2)}</td></tr></tfoot></table>
@@ -119,6 +119,22 @@ async function openInvoice(id){
  $('invoicePreview').scrollIntoView({behavior:'smooth'});
 }
 window.openInvoice=openInvoice;
+window.exportInvoicePdf=async()=>{
+ const sheet=$('printInvoice');if(!sheet){toast('Open an invoice first');return}
+ try{
+  if(!window.html2pdf){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    script.onload=resolve;script.onerror=()=>reject(new Error('PDF library could not be loaded'));
+    document.head.appendChild(script);
+   });
+  }
+  const invoiceNo=sheet.querySelector('.invoice-title')?.innerText.match(/Invoice No\.?:\\s*([^\\n]+)/i)?.[1]?.trim()||'BreakThyme-Invoice';
+  const options={margin:[8,8,8,8],filename:invoiceNo.replace(/[^a-z0-9_-]/gi,'_')+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:900,onclone:doc=>{const node=doc.querySelector('#printInvoice');if(node){node.style.width='794px';node.style.maxWidth='794px';node.style.overflow='visible';node.style.margin='0';node.style.boxShadow='none'}doc.querySelectorAll('.invoice-two,.invoice-bottom').forEach(el=>el.style.gridTemplateColumns='1fr 1fr');const table=doc.querySelector('.invoice-table');if(table){table.style.width='100%';table.style.minWidth='0';table.style.fontSize='8px'}doc.querySelectorAll('.invoice-table th,.invoice-table td').forEach(cell=>{cell.style.padding='6px 3px';cell.style.fontSize='8px'})}},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.invoice-two','.invoice-bottom','.invoice-remarks','.invoice-foot']}};
+  await window.html2pdf().set(options).from(sheet).save();
+ }catch(e){toast('PDF export failed: '+errorText(e))}
+};
 window.exportInvoiceExcel=async id=>{const {data:iv,error}=await db.from('invoices').select('*').eq('id',id).single();if(error){toast(errorText(error));return}const {data:items,error:ie}=await db.from('invoice_items').select('*').eq('invoice_id',id).order('created_at');if(ie){toast(errorText(ie));return}
  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const lines=[['INVOICE',iv.invoice_number],['Invoice Date',new Date((iv.invoice_date||iv.created_at||Date.now())+'T00:00:00').toLocaleDateString()],['Bill To',iv.bill_to],['Event',iv.event_title],['Outlet',iv.event_location],['Event Date',iv.event_date],[],['NO.','NAME','NRIC / PASSPORT NO.','TIME IN','TIME OUT','TOTAL HOURS','HOURLY RATE (RM)','AMOUNT (RM)'],...items.map((x,i)=>[i+1,x.crew_name,'',x.time_in,x.time_out,x.total_hours,x.hourly_rate,x.amount]),[],['','','','','','TOTAL HOURS',iv.total_hours,'TOTAL AMOUNT',iv.total_amount],[],['Payment To','Breakthyme Enterprise'],['Bank Name','CIMB BANK BERHAD'],['Account No.','8605332640'],['Account Name','BREAKTHYME ENTERPRISE'],['Invoice Remarks',iv.invoice_remarks||'']];try{const XLSX=await import('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm');const ws=XLSX.utils.aoa_to_sheet(lines);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Invoice');XLSX.writeFile(wb,(iv.invoice_number||'invoice')+'.xlsx')}catch(e){toast('Excel export failed: '+errorText(e))}
 };
