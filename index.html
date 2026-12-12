@@ -62,7 +62,7 @@ function historyCard(j,own){const crew=applications.filter(a=>a.job_id===j.id&&(
 const {data:{subscription}}=db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){passwordRecoveryMode=true;user=null;profile=null;$('auth').classList.add('hidden');$('app').classList.add('hidden');$('passwordRecovery').classList.remove('hidden');return}if(session?.user&&!user)setTimeout(()=>boot().catch(e=>showAuthError(errorText(e))),0);else if(!session?.user&&user){user=null;profile=null;renderAuth()}});
 db.auth.getSession().then(({data})=>data.session?boot().catch(e=>{renderAuth();showAuthError(errorText(e))}):renderAuth());
 
-const INACTIVITY_TIMEOUT_MS=120000;
+const INACTIVITY_TIMEOUT_MS=60000;
 let inactivityTimer=null;
 function resetInactivityTimer(){
  if(!user)return;
@@ -72,7 +72,7 @@ function resetInactivityTimer(){
   try{await db.auth.signOut()}catch(e){}
   user=null;profile=null;
   renderAuth();
-  const msg='You were signed out after 2 minutes of inactivity. Please sign in again.';
+  const msg='You were signed out after 1 minute of inactivity. Please sign in again.';
   showAuthError(msg);
  },INACTIVITY_TIMEOUT_MS);
 }
