@@ -67,8 +67,11 @@ window.paymentAction=async(job_id,crew_id)=>{
  const hours=at?.working_hours==null?null:Number(at.working_hours);
  const amount=rate!==null&&hours!==null?Number((hours*rate).toFixed(2)):null;
  const payload={job_id,crew_id,hourly_rate:rate,amount,payment_status:rawCurrent?.payment_status||'unpaid',updated_at:new Date().toISOString()};
- const {data:saved,error}=await db.from('payments').upsert(payload,{onConflict:'job_id,crew_id'}).select().single();
- if(error){toast(errorText(error));return}
+ const result=rawCurrent
+   ?await db.from('payments').update(payload).eq('id',rawCurrent.id).select().single()
+   :await db.from('payments').insert(payload).select().single();
+ if(result.error){toast(errorText(result.error));return}
+ const saved=result.data;
  const idx=payments.findIndex(p=>p.job_id===job_id&&p.crew_id===crew_id);
  if(idx>=0)payments[idx]=saved;else payments.push(saved);
  toast(amount===null?'Rate saved; attendance hours are missing, so amount is not calculated.':'Amount calculated: MYR '+amount.toFixed(2));
