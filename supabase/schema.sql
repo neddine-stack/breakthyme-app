@@ -93,7 +93,11 @@ alter table public.payments enable row level security;
 
 drop policy if exists "profiles read self or admin" on public.profiles;
 create policy "profiles read self or admin" on public.profiles for select to authenticated using (id = (select auth.uid()) or public.is_breakthyme_admin());
--- No client role-update policy. Promote trusted admins through SQL Editor only.
+drop policy if exists "profiles update own display name" on public.profiles;
+create policy "profiles update own display name" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
+-- Crew can update only display_name. The role column remains protected from client-side changes.
+grant update (display_name) on public.profiles to authenticated;
+-- Promote trusted admins through SQL Editor only.
 
 drop policy if exists "published jobs or admin read" on public.jobs;
 create policy "published jobs or admin read" on public.jobs for select to authenticated using (published or public.is_breakthyme_admin());
