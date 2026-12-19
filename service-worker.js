@@ -1,0 +1,6 @@
+const CACHE_NAME='breakthyme-shell-v1';
+const SHELL=['/icon.svg','/manifest.webmanifest'];
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('breakthyme-shell-')&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+// Network-only for application pages and API calls: never cache authenticated or business data.
+self.addEventListener('fetch',event=>{const request=event.request;if(request.method!=='GET')return;const url=new URL(request.url);if(url.origin!==self.location.origin)return;if(url.pathname==='/'||url.pathname.endsWith('.html')||url.pathname.includes('/rest/')||url.pathname.includes('/auth/')){event.respondWith(fetch(request));return}if(SHELL.includes(url.pathname)){event.respondWith(caches.match(request).then(cached=>cached||fetch(request)))}});
