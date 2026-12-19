@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "BreakThyme Crew Flow",
+  "short_name": "BreakThyme",
+  "description": "BreakThyme crew and event operations",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f8f5",
+  "theme_color": "#294b39",
+  "icons": [
+    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
